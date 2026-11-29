@@ -1,7 +1,7 @@
-import GUI.Interfaz;
+import Vista.VistaGUI;
 
 public class App {
     public static void main(String[] args) {
-    new Interfaz().setVisible(true);
+    new VistaGUI().setVisible(true);
     }
 }

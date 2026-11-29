@@ -1,4 +1,4 @@
-package Logica;
+package Modelo;
 
 public class Pokeball extends Objeto {
     public Pokeball() {

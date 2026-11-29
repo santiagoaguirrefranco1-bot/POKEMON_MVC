@@ -1,16 +1,4 @@
-package GUI;
-
-import Logica.CartaEntrenador;
-import Logica.ClaseAtaque;
-import Logica.ClaseCarta;
-import Logica.ClaseEvolucion;
-import Logica.ClasePokemon;
-import Logica.ClaseTipo;
-import Logica.FabricaCartas;
-import Logica.Jugador;
-import Logica.Mazo;
-import Logica.Partida;
-import Logica.Vista;
+package Vista;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -28,6 +16,19 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
+
+import Modelo.CartaEntrenador;
+import Modelo.ClaseAtaque;
+import Modelo.ClaseCarta;
+import Modelo.ClaseEvolucion;
+import Modelo.ClasePokemon;
+import Modelo.ClaseTipo;
+import Modelo.FabricaCartas;
+import Modelo.Jugador;
+import Modelo.Mazo;
+import Modelo.Partida;
+import Modelo.Vista;
+
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -41,7 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // implementa vista , asi misty y partida pueden mostrar mensajes y pedir datos sin saber que andan en una GUI
-public class Interfaz extends JFrame implements Vista {
+public class VistaGUI extends JFrame implements Vista {
     private static final int MAX_BANCO = 2;
     private static final int CASILLAS_POR_CAMPO = 1 + MAX_BANCO; 
 
@@ -86,7 +87,7 @@ public class Interfaz extends JFrame implements Vista {
     private final JButton btnAtacar = new JButton("Atacar");
     private final JButton btnPasar = new JButton("Pasar turno");
 
-    public Interfaz() {
+    public VistaGUI() {
         setTitle("Pokemon TCG Pocket");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 

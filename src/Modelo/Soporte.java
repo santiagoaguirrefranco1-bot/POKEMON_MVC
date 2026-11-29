@@ -1,4 +1,4 @@
-package Logica;
+package Modelo;
 
 public abstract class Soporte extends CartaEntrenador {
     protected Soporte(String nombre) {

@@ -1,4 +1,4 @@
-package Logica;
+package Modelo;
 
 public enum ClaseTipo {
     FUEGO("F"), AGUA("A"), ELECTRICO("E"), PSIQUICO("P"), INCOLORO("I");
