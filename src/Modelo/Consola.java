@@ -1,4 +1,4 @@
-package Logica;
+package Modelo;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;

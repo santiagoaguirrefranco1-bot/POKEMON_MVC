@@ -1,4 +1,4 @@
-package Logica;
+package Modelo;
 
 public abstract class ClaseCarta {
     private String nombre;
