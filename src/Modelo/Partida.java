@@ -12,23 +12,19 @@ public class Partida {
     public record Resultado(boolean exito, String mensaje) { }
 
     private final Jugador[] jugadores;
-    private final Vista vista;
     private final int[] turnosJugados = new int[2]; // turnos propios de cada jugador
     private int turno = 0;                          // turno global (1, 2, 3...)
     private int indiceActual;
     private boolean turnoEnCurso = false;
     private Jugador ganador;
     private String motivo;
+    //AVANCE MINI PROYECTO #3
+    private final List<String> mensajes = new ArrayList<>();
 
-    public Partida(Jugador j1, Jugador j2, Vista vista) {
+
+    public Partida(Jugador j1, Jugador j2) {
         this.jugadores = new Jugador[] { j1, j2 };
-        this.vista = vista;
         this.indiceActual = new Random().nextInt(2);
-    }
-
-    //La vista tambien se usa para narrar eventos (registro) y para las elecciones de las cartas.
-    public Vista getVista() {
-        return vista;
     }
 
     public Jugador getJugadorActual() {
@@ -113,13 +109,13 @@ public class Partida {
             terminar(getRival(), actual.getNombre() + " no tiene cartas para robar");
             return;
         }
-        vista.mostrarMensaje("- Turno " + turno + ": " + actual.getNombre() + " -");
+        agregarMensaje("- Turno " + turno + ": " + actual.getNombre() + " -");
     }
 
     public Resultado pasarTurno() {
         Resultado r = validarTurnoActivo();
         if (!r.exito()) return r;
-        vista.mostrarMensaje(getJugadorActual().getNombre() + " pasa el turno.");
+        agregarMensaje(getJugadorActual().getNombre() + " pasa el turno.");
         cerrarTurno();
         return ok();
     }
@@ -149,7 +145,7 @@ public class Partida {
         }
         ClaseTipo tipo = j.getZonaEnergia();
         j.adjuntarEnergia(destino);
-        vista.mostrarMensaje("Energia " + tipo.getSimbolo() + " adjuntada a " + destino.getNombre() + ".");
+        agregarMensaje("Energia " + tipo.getSimbolo() + " adjuntada a " + destino.getNombre() + ".");
         return ok();
     }
 
@@ -209,7 +205,7 @@ public class Partida {
             return error(pokemon.getNombre() + " es una evolucion: solo entra en juego evolucionando.");
         }
         j.colocarEnBanco(pokemon);
-        vista.mostrarMensaje(pokemon.getNombre() + " pasa al banco de " + j.getNombre() + ".");
+        agregarMensaje(pokemon.getNombre() + " pasa al banco de " + j.getNombre() + ".");
         return ok();
     }
 
@@ -276,7 +272,7 @@ public class Partida {
         carta.heredarEstado(objetivo);          // conserva energias y dano, PS segun la evolucion
         j.quitarDeMano(carta);
         j.reemplazarPokemon(objetivo, carta);   // ocupa el lugar (activo o banco) del Pokemon base
-        vista.mostrarMensaje(objetivo.getNombre() + " evoluciona a " + carta.getNombre()
+        agregarMensaje(objetivo.getNombre() + " evoluciona a " + carta.getNombre()
                 + " (" + carta.getPsActual() + "/" + carta.getPsMax() + " PS).");
         return ok();
     }
@@ -307,7 +303,7 @@ public class Partida {
         String saliente = j.getActivo().getNombre();
         int costo = j.getCostoRetiradaEfectivo();
         j.retirarActivo(indiceBanco);
-        vista.mostrarMensaje(saliente + " se retira (costo " + costo + ") y " + j.getActivo().getNombre()
+        agregarMensaje(saliente + " se retira (costo " + costo + ") y " + j.getActivo().getNombre()
                 + " pasa a ser el activo.");
         return ok();
     }
@@ -362,7 +358,7 @@ public class Partida {
             danio += 20;
         }
         defensor.recibirDanio(danio);
-        vista.mostrarMensaje(atacante.getNombre() + " usa " + ataque.getNombre() + " y hace " + danio
+        agregarMensaje(atacante.getNombre() + " usa " + ataque.getNombre() + " y hace " + danio
                 + " de danio a " + defensor.getNombre() + (debil ? " (es super efectivo, +20)." : "."));
 
         if (defensor.estaDerrotado()) {
@@ -379,7 +375,7 @@ public class Partida {
         int premio = derrotado.getPuntosPremio();
         atacante.sumarPremio(premio);
         defensor.eliminarActivo(); // sale la carta y todas las de su cadena de evolucion
-        vista.mostrarMensaje(derrotado.getNombre() + " fue derrotado. " + atacante.getNombre()
+        agregarMensaje(derrotado.getNombre() + " fue derrotado. " + atacante.getNombre()
                 + " gana " + premio + " punto(s) de premio.");
 
         if (atacante.getPuntosPremio() >= PREMIOS_PARA_GANAR) {
@@ -390,7 +386,7 @@ public class Partida {
             int i = vista.elegirOpcion(defensor.getNombre() + ": elige tu nuevo Pokemon activo",
                     nombres(defensor.getBanco()), false);
             defensor.promoverDesdeBanco(i);
-            vista.mostrarMensaje(defensor.getNombre() + " pone a " + defensor.getActivo().getNombre() + " como activo.");
+            agregarMensaje(motivo);(defensor.getNombre() + " pone a " + defensor.getActivo().getNombre() + " como activo.");
         }
     }
 
@@ -428,5 +424,14 @@ public class Partida {
         List<String> n = new ArrayList<>();
         for (ClaseCarta c : cartas) n.add(c.getNombre());
         return n;
+    }
+    //AVANCE MINI PROYECTO #3
+    public void agregarMensaje(String mensaje) { mensajes.add(mensaje); }
+
+    public List<String> sacarMensajes() {
+        List<String> copia = new ArrayList<>(mensajes);
+        mensajes.clear();
+        return copia; // sacar mensaje devuelve lo acumulado y lo vacía 
+                        // para que el controlador lo recoja una sola vez
     }
 }

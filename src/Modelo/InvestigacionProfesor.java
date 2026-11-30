@@ -6,11 +6,11 @@ public class InvestigacionProfesor extends Soporte {
     }
 
     @Override
-    public boolean activar(Jugador jugador, Partida partida) {
+    public boolean activar(Jugador jugador, Partida partida, ClasePokemon objetivo) {
         jugador.descartarMano();
         jugador.robar();
         jugador.robar();
-        partida.getVista().mostrarMensaje(jugador.getNombre() + " descarta tu mano y roba 2 cartas");
+        partida.agregarMensaje(jugador.getNombre() + " descarta tu mano y roba 2 cartas");
         return true;
     }
 }
