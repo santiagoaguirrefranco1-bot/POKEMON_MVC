@@ -10,7 +10,7 @@ public class Pocion extends Objeto {
         ClasePokemon activo = jugador.getActivo();
         if (activo == null) return false;
         activo.curar(20);
-        partida.agregarMensaje(activo.getNombre() + " recupera 20 PS (" + activo.getPsActual() + "/" + activo.getPsMax() + ")");
+        partida.anunciar(activo.getNombre() + " recupera 20 PS (" + activo.getPsActual() + "/" + activo.getPsMax() + ")");
         return true;
     }
 }

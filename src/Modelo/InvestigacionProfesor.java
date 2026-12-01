@@ -10,7 +10,7 @@ public class InvestigacionProfesor extends Soporte {
         jugador.descartarMano();
         jugador.robar();
         jugador.robar();
-        partida.agregarMensaje(jugador.getNombre() + " descarta tu mano y roba 2 cartas");
+        partida.anunciar(jugador.getNombre() + " descarta tu mano y roba 2 cartas");
         return true;
     }
 }
