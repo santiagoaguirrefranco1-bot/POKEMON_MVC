@@ -6,10 +6,10 @@ public class TurboVelocidad extends Objeto {
     }
 
     @Override
-    public boolean activar(Jugador jugador, Partida partida) {
+    public boolean activar(Jugador jugador, Partida partida, ClasePokemon objetivo) {
         if (jugador.getActivo() == null) return false;
         jugador.sumarReduccionRetirada(1);
-        partida.getVista().mostrarMensaje("El costo de retirada baja en 1 este turno");
+        partida.anunciar("El costo de retirada baja en 1 este turno");
         return true;
     }
 }

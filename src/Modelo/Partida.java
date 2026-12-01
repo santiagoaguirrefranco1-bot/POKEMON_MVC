@@ -12,23 +12,30 @@ public class Partida {
     public record Resultado(boolean exito, String mensaje) { }
 
     private final Jugador[] jugadores;
-    private final Vista vista;
+    private final List<OyentePartida> oyentes = new ArrayList<>();
     private final int[] turnosJugados = new int[2]; // turnos propios de cada jugador
     private int turno = 0;                          // turno global (1, 2, 3...)
     private int indiceActual;
     private boolean turnoEnCurso = false;
     private Jugador ganador;
     private String motivo;
+    private Jugador pendienteActivo;                // jugador que debe elegir nuevo activo tras un KO
 
-    public Partida(Jugador j1, Jugador j2, Vista vista) {
+    public Partida(Jugador j1, Jugador j2) {
         this.jugadores = new Jugador[] { j1, j2 };
-        this.vista = vista;
         this.indiceActual = new Random().nextInt(2);
     }
 
-    //La vista tambien se usa para narrar eventos (registro) y para las elecciones de las cartas.
-    public Vista getVista() {
-        return vista;
+    // Observer: quien quiera enterarse de lo que pasa se registra aqui.
+    public void agregarOyente(OyentePartida oyente) {
+        oyentes.add(oyente);
+    }
+
+    // Avisa a todos los oyentes (tambien lo usan las cartas).
+    public void anunciar(String mensaje) {
+        for (OyentePartida o : oyentes) {
+            o.alOcurrirEvento(mensaje);
+        }
     }
 
     public Jugador getJugadorActual() {
@@ -64,29 +71,42 @@ public class Partida {
         return PREMIOS_PARA_GANAR;
     }
 
-    //Prepara a ambos jugadores. Si la vista quiere una transicion entre ellos, puede llamar prepararJugador() por separado.
-    public void iniciarPartida() {
-        for (Jugador j : jugadores) {
-            prepararJugador(j);
+    // Preparacion inicial: el CONTROLADOR le pregunta al jugador y llama a estos metodos.
+
+    //Reparte la mano inicial (con mulligan).
+    public void repartirManoInicial(Jugador j) {
+        int mulligans = j.repartirManoInicial();
+        if (mulligans > 0) {
+            anunciar(j.getNombre() + " hizo " + mulligans + " mulligans por no tener Pokemon basico.");
         }
     }
 
-    //Reparte la mano inicial (con mulligan) y pide el activo y el banco inicial.
-    public void prepararJugador(Jugador j) {
-        int mulligans = j.repartirManoInicial();
-        if (mulligans > 0) {
-            vista.mostrarMensaje(j.getNombre() + " hizo " + mulligans + " mulligans por no tener Pokemon basico.");
+    //Solo los Pokemon basicos pueden salir de la mano al campo (RF8).
+    public List<ClasePokemon> getBasicosEnMano(Jugador j) {
+        List<ClasePokemon> lista = new ArrayList<>();
+        for (ClaseCarta c : j.getMano()) {
+            if (c instanceof ClasePokemon p && p.esBasico()) lista.add(p);
         }
-        List<ClasePokemon> basicos = pokemonBasicosEnMano(j);
-        int i = vista.elegirOpcion(j.getNombre() + ": elige tu Pokemon activo", nombres(basicos), false);
-        j.colocarActivo(basicos.get(i));
+        return lista;
+    }
 
-        while (j.getBanco().size() < MAX_BANCO) {
-            basicos = pokemonBasicosEnMano(j);
-            if (basicos.isEmpty()) break;
-            i = vista.elegirOpcion(j.getNombre() + ": colocas un Pokemon en el banco?", nombres(basicos), true);
-            if (i < 0) break;
-            j.colocarEnBanco(basicos.get(i));
+    public void colocarActivoInicial(Jugador j, ClasePokemon p) {
+        validarBasicoEnMano(j, p);
+        j.colocarActivo(p);
+    }
+
+    public boolean puedeColocarMasEnBancoInicial(Jugador j) {
+        return j.getBanco().size() < MAX_BANCO && !getBasicosEnMano(j).isEmpty();
+    }
+
+    public void colocarEnBancoInicial(Jugador j, ClasePokemon p) {
+        validarBasicoEnMano(j, p);
+        j.colocarEnBanco(p);
+    }
+
+    private void validarBasicoEnMano(Jugador j, ClasePokemon p) {
+        if (p == null || !p.esBasico() || !j.getMano().contains(p)) {
+            throw new IllegalArgumentException("Debe ser un Pokemon basico de la mano.");
         }
     }
 
@@ -113,13 +133,13 @@ public class Partida {
             terminar(getRival(), actual.getNombre() + " no tiene cartas para robar");
             return;
         }
-        vista.mostrarMensaje("- Turno " + turno + ": " + actual.getNombre() + " -");
+        anunciar("- Turno " + turno + ": " + actual.getNombre() + " -");
     }
 
     public Resultado pasarTurno() {
         Resultado r = validarTurnoActivo();
         if (!r.exito()) return r;
-        vista.mostrarMensaje(getJugadorActual().getNombre() + " pasa el turno.");
+        anunciar(getJugadorActual().getNombre() + " pasa el turno.");
         cerrarTurno();
         return ok();
     }
@@ -149,7 +169,7 @@ public class Partida {
         }
         ClaseTipo tipo = j.getZonaEnergia();
         j.adjuntarEnergia(destino);
-        vista.mostrarMensaje("Energia " + tipo.getSimbolo() + " adjuntada a " + destino.getNombre() + ".");
+        anunciar("Energia " + tipo.getSimbolo() + " adjuntada a " + destino.getNombre() + ".");
         return ok();
     }
 
@@ -165,16 +185,23 @@ public class Partida {
         if (carta instanceof Soporte && j.isSoporteJugado()) {
             return error("Solo puedes jugar 1 carta de Soporte por turno.");
         }
+        if (carta.requiereObjetivo() && carta.getObjetivos(j).isEmpty()) {
+            return error("No tienes un Pokemon valido en juego para usar " + carta.getNombre() + ".");
+        }
         return ok();
     }
 
-    public Resultado jugarEntrenador(CartaEntrenador carta) {
+    //objetivo: el Pokemon que eligio el jugador (null si la carta no necesita uno).
+    public Resultado jugarEntrenador(CartaEntrenador carta, ClasePokemon objetivo) {
         Resultado r = validarJugarEntrenador(carta);
         if (!r.exito()) return r;
         Jugador j = getJugadorActual();
+        if (carta.requiereObjetivo() && !carta.getObjetivos(j).contains(objetivo)) {
+            return error("Elige un Pokemon valido para " + carta.getNombre() + ".");
+        }
 
         j.quitarDeMano(carta);
-        if (carta.activar(j, this)) {
+        if (carta.activar(j, this, objetivo)) {
             j.descartar(carta);
             if (carta instanceof Soporte) j.marcarSoporteJugado();
             return ok();
@@ -192,7 +219,7 @@ public class Partida {
         if (j.getBanco().size() >= MAX_BANCO) {
             return error("Tu banco esta lleno.");
         }
-        if (pokemonBasicosEnMano(j).isEmpty()) {
+        if (getBasicosEnMano(j).isEmpty()) {
             return error("No tienes Pokemon basicos en la mano.");
         }
         return ok();
@@ -209,7 +236,7 @@ public class Partida {
             return error(pokemon.getNombre() + " es una evolucion: solo entra en juego evolucionando.");
         }
         j.colocarEnBanco(pokemon);
-        vista.mostrarMensaje(pokemon.getNombre() + " pasa al banco de " + j.getNombre() + ".");
+        anunciar(pokemon.getNombre() + " pasa al banco de " + j.getNombre() + ".");
         return ok();
     }
 
@@ -276,7 +303,7 @@ public class Partida {
         carta.heredarEstado(objetivo);          // conserva energias y dano, PS segun la evolucion
         j.quitarDeMano(carta);
         j.reemplazarPokemon(objetivo, carta);   // ocupa el lugar (activo o banco) del Pokemon base
-        vista.mostrarMensaje(objetivo.getNombre() + " evoluciona a " + carta.getNombre()
+        anunciar(objetivo.getNombre() + " evoluciona a " + carta.getNombre()
                 + " (" + carta.getPsActual() + "/" + carta.getPsMax() + " PS).");
         return ok();
     }
@@ -307,7 +334,7 @@ public class Partida {
         String saliente = j.getActivo().getNombre();
         int costo = j.getCostoRetiradaEfectivo();
         j.retirarActivo(indiceBanco);
-        vista.mostrarMensaje(saliente + " se retira (costo " + costo + ") y " + j.getActivo().getNombre()
+        anunciar(saliente + " se retira (costo " + costo + ") y " + j.getActivo().getNombre()
                 + " pasa a ser el activo.");
         return ok();
     }
@@ -362,13 +389,14 @@ public class Partida {
             danio += 20;
         }
         defensor.recibirDanio(danio);
-        vista.mostrarMensaje(atacante.getNombre() + " usa " + ataque.getNombre() + " y hace " + danio
+        anunciar(atacante.getNombre() + " usa " + ataque.getNombre() + " y hace " + danio
                 + " de danio a " + defensor.getNombre() + (debil ? " (es super efectivo, +20)." : "."));
 
         if (defensor.estaDerrotado()) {
             resolverDerrota(j, rival);
         }
-        if (ganador == null) {
+        // si hay que elegir nuevo activo, el turno se cierra cuando el controlador llame elegirNuevoActivo()
+        if (ganador == null && pendienteActivo == null) {
             cerrarTurno();
         }
         return ok();
@@ -379,7 +407,7 @@ public class Partida {
         int premio = derrotado.getPuntosPremio();
         atacante.sumarPremio(premio);
         defensor.eliminarActivo(); // sale la carta y todas las de su cadena de evolucion
-        vista.mostrarMensaje(derrotado.getNombre() + " fue derrotado. " + atacante.getNombre()
+        anunciar(derrotado.getNombre() + " fue derrotado. " + atacante.getNombre()
                 + " gana " + premio + " punto(s) de premio.");
 
         if (atacante.getPuntosPremio() >= PREMIOS_PARA_GANAR) {
@@ -387,11 +415,28 @@ public class Partida {
         } else if (defensor.getBanco().isEmpty()) {
             terminar(atacante, "el rival se quedo sin Pokemon en juego");
         } else {
-            int i = vista.elegirOpcion(defensor.getNombre() + ": elige tu nuevo Pokemon activo",
-                    nombres(defensor.getBanco()), false);
-            defensor.promoverDesdeBanco(i);
-            vista.mostrarMensaje(defensor.getNombre() + " pone a " + defensor.getActivo().getNombre() + " como activo.");
+            pendienteActivo = defensor; // el CONTROLADOR le pregunta cual pasa a activo
         }
+    }
+
+    //Jugador que debe elegir su nuevo Pokemon activo (null si nadie tiene que elegir).
+    public Jugador getJugadorPendienteActivo() {
+        return pendienteActivo;
+    }
+
+    public Resultado elegirNuevoActivo(int indiceBanco) {
+        if (pendienteActivo == null) {
+            return error("Nadie tiene que elegir un nuevo Pokemon activo.");
+        }
+        if (indiceBanco < 0 || indiceBanco >= pendienteActivo.getBanco().size()) {
+            return error("Elige un Pokemon de tu banco.");
+        }
+        Jugador defensor = pendienteActivo;
+        defensor.promoverDesdeBanco(indiceBanco);
+        pendienteActivo = null;
+        anunciar(defensor.getNombre() + " pone a " + defensor.getActivo().getNombre() + " como activo.");
+        cerrarTurno();
+        return ok();
     }
 
     // Utilidades internas
@@ -404,6 +449,7 @@ public class Partida {
     private Resultado validarTurnoActivo() {
         if (ganador != null) return error("La partida ya termino.");
         if (!turnoEnCurso) return error("El turno todavia no ha comenzado.");
+        if (pendienteActivo != null) return error("Falta elegir el nuevo Pokemon activo.");
         return ok();
     }
 
@@ -413,20 +459,5 @@ public class Partida {
 
     private static Resultado error(String mensaje) {
         return new Resultado(false, mensaje);
-    }
-
-    //Solo los Pokemon basicos pueden salir de la mano al campo (RF8).
-    private List<ClasePokemon> pokemonBasicosEnMano(Jugador j) {
-        List<ClasePokemon> lista = new ArrayList<>();
-        for (ClaseCarta c : j.getMano()) {
-            if (c instanceof ClasePokemon p && p.esBasico()) lista.add(p);
-        }
-        return lista;
-    }
-
-    private List<String> nombres(List<? extends ClaseCarta> cartas) {
-        List<String> n = new ArrayList<>();
-        for (ClaseCarta c : cartas) n.add(c.getNombre());
-        return n;
     }
 }

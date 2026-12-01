@@ -9,29 +9,32 @@ public class Misty extends Soporte {
     }
 
     @Override
-    public boolean activar(Jugador jugador, Partida partida) {
-        List<ClasePokemon> aguas = new ArrayList<>();
-        List<String> nombres = new ArrayList<>();
+    public boolean requiereObjetivo() {
+        return true;
+    }
 
+    // Solo los Pokemon de Agua que el jugador tiene en juego.
+    @Override
+    public List<ClasePokemon> getObjetivos(Jugador jugador) {
+        List<ClasePokemon> aguas = new ArrayList<>();
         for (ClasePokemon p : jugador.getPokemonEnJuego()) {
             if (p.getTipo() == ClaseTipo.AGUA) {
                 aguas.add(p);
-                nombres.add(p.getNombre());
             }
         }
+        return aguas;
+    }
 
-        if (aguas.isEmpty()) {
-            partida.getVista().mostrarMensaje("No tienes Pokemon de Agua en juego");
+    @Override
+    public boolean activar(Jugador jugador, Partida partida, ClasePokemon objetivo) {
+        if (objetivo == null || !getObjetivos(jugador).contains(objetivo)) {
+            partida.anunciar("No tienes Pokemon de Agua en juego");
             return false;
         }
-
-        int i = partida.getVista().elegirOpcion("A cual Pokemon de Agua adjuntas 3 energias?", nombres, false);
-        ClasePokemon destino = aguas.get(i);
-
         for (int k = 0; k < 3; k++) {
-            destino.adjuntarEnergia(ClaseTipo.AGUA);
+            objetivo.adjuntarEnergia(ClaseTipo.AGUA);
         }
-        partida.getVista().mostrarMensaje("Misty adjunta 3 energias de Agua a " + destino.getNombre());
+        partida.anunciar("Misty adjunta 3 energias de Agua a " + objetivo.getNombre());
         return true;
     }
 }
