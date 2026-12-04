@@ -1,6 +1,9 @@
 package Controlador;
 
+import Modelo.CartaEntrenador;
+import Modelo.ClaseAtaque;
 import Modelo.ClaseCarta;
+import Modelo.ClaseEvolucion;
 import Modelo.ClasePokemon;
 import Modelo.FabricaCartas;
 import Modelo.Jugador;
@@ -117,11 +120,136 @@ public class ControladorJuego implements OyentePartida {
         }
     }
 
-    // Acciones del tablero
-    // En este avance solo se avisa que falta conectarlas.
+    // Acciones del tablero: la vista solo avisa cual se pidio.
 
     private void alAccion(Accion accion) {
-        vista.mostrarError("La accion " + accion.getTexto() + " se completa en el siguiente avance.");
+        switch (accion) {
+            case ENERGIA -> alAdjuntarEnergia();
+            case ENTRENADOR -> alJugarEntrenador();
+            case BANCO -> alColocarEnBanco();
+            case RETIRAR -> alRetirar();
+            case EVOLUCIONAR -> alEvolucionar();
+            case ATACAR -> alAtacar();
+            case PASAR -> despuesDeAccion(partida.pasarTurno());
+        }
+    }
+
+    private void alAdjuntarEnergia() {
+        List<ClasePokemon> enJuego = partida.getJugadorActual().getPokemonEnJuego();
+        int i = vista.pedirOpcion("A que Pokemon adjuntas la energia?", etiquetas(enJuego), true);
+        if (i < 0) return;
+        despuesDeAccion(partida.adjuntarEnergia(enJuego.get(i)));
+    }
+
+    private void alJugarEntrenador() {
+        ClaseCarta carta = cartaSeleccionada();
+        if (carta == null) {
+            vista.mostrarError("Selecciona primero una carta de tu mano");
+            return;
+        }
+        if (!(carta instanceof CartaEntrenador entrenador)) {
+            vista.mostrarError(carta.getNombre() + " no es una carta de entrenador");
+            return;
+        }
+        Partida.Resultado puede = partida.validarJugarEntrenador(entrenador);
+        if (!puede.exito()) {
+            vista.mostrarError(puede.mensaje());
+            return;
+        }
+        // Algunas cartas (Misty) necesitan que el jugador elija un Pokemon.
+        ClasePokemon objetivo = null;
+        if (entrenador.requiereObjetivo()) {
+            List<ClasePokemon> objetivos = entrenador.getObjetivos(partida.getJugadorActual());
+            int i = vista.pedirOpcion("Sobre cual Pokemon usas " + entrenador.getNombre() + "?",
+                    etiquetas(objetivos), true);
+            if (i < 0) return;
+            objetivo = objetivos.get(i);
+        }
+        despuesDeAccion(partida.jugarEntrenador(entrenador, objetivo));
+    }
+
+    private void alColocarEnBanco() {
+        ClaseCarta carta = cartaSeleccionada();
+        if (carta == null) {
+            vista.mostrarError("Selecciona primero un Pokemon de tu mano");
+            return;
+        }
+        if (!(carta instanceof ClasePokemon pokemon)) {
+            vista.mostrarError(carta.getNombre() + " no es un Pokemon");
+            return;
+        }
+        despuesDeAccion(partida.colocarEnBanco(pokemon));
+    }
+
+    private void alEvolucionar() {
+        ClaseCarta carta = cartaSeleccionada();
+        if (carta == null) {
+            vista.mostrarError("Selecciona primero una carta de evolucion de tu mano");
+            return;
+        }
+        if (!(carta instanceof ClaseEvolucion evolucion)) {
+            vista.mostrarError(carta.getNombre() + " no es una carta de evolucion");
+            return;
+        }
+        List<ClasePokemon> objetivos = partida.getObjetivosEvolucion(evolucion);
+        if (objetivos.isEmpty()) {
+            vista.mostrarError(evolucion.getNombre() + " necesita a " + evolucion.getEvolucionaDe()
+                    + " en juego, que no haya entrado este turno ni haya evolucionado ya.");
+            return;
+        }
+        ClasePokemon objetivo = objetivos.get(0);
+        if (objetivos.size() > 1) { // si hay mas de uno posible, el jugador elige
+            int i = vista.pedirOpcion("Cual Pokemon evolucionas?", etiquetas(objetivos), true);
+            if (i < 0) return;
+            objetivo = objetivos.get(i);
+        }
+        despuesDeAccion(partida.evolucionar(evolucion, objetivo));
+    }
+
+    private void alRetirar() {
+        Partida.Resultado puede = partida.validarRetirar();
+        if (!puede.exito()) {
+            vista.mostrarError(puede.mensaje());
+            return;
+        }
+        List<ClasePokemon> banco = partida.getJugadorActual().getBanco();
+        int i = vista.pedirOpcion("Que Pokemon pasa a activo?", etiquetas(banco), true);
+        if (i < 0) return;
+        despuesDeAccion(partida.retirar(i));
+    }
+
+    private void alAtacar() {
+        Partida.Resultado puede = partida.validarAtacar();
+        if (!puede.exito()) {
+            vista.mostrarError(puede.mensaje());
+            return;
+        }
+        ClasePokemon atacante = partida.getJugadorActual().getActivo();
+        List<String> opciones = new ArrayList<>();
+        for (int k = 0; k < atacante.getAtaques().size(); k++) {
+            ClaseAtaque ataque = atacante.getAtaques().get(k);
+            // Se avisa en la lista cuales ataques todavia no se pueden usar.
+            opciones.add(ataque + (partida.validarAtaque(k).exito() ? "" : "  [sin energia]"));
+        }
+        int i = vista.pedirOpcion("Elige un ataque", opciones, true);
+        if (i < 0) return;
+        despuesDeAccion(partida.atacar(i));
+    }
+
+    // Muestra el error si fallo. Si no, decide que pantalla toca despues de la accion.
+    private void despuesDeAccion(Partida.Resultado resultado) {
+        if (!resultado.exito()) {
+            vista.mostrarError(resultado.mensaje());
+            return;
+        }
+        if (partida.hayGanador()) {
+            refrescar();                 // el tablero queda detras del mensaje final
+            anunciarFin();
+        } else if (!partida.isTurnoEnCurso()) { // atacar y pasar terminan el turno
+            siguienteTurno();            // no se repinta: la mano del otro jugador no debe aparecer aun
+        } else {
+            refrescar();                 // el turno sigue: se actualiza el tablero
+        }
     }
 
     // Actualizar la vista con el estado del modelo
@@ -148,6 +276,15 @@ public class ControladorJuego implements OyentePartida {
     }
 
     // Utilidades
+
+    // La carta de la mano que esta seleccionada, o null si no hay ninguna.
+    // La vista dice la posicion y el controlador la traduce a la carta del modelo.
+    private ClaseCarta cartaSeleccionada() {
+        int i = vista.getIndiceCartaSeleccionada();
+        List<ClaseCarta> mano = partida.getJugadorActual().getMano();
+        if (i < 0 || i >= mano.size()) return null;
+        return mano.get(i);
+    }
 
     private List<String> nombres(List<? extends ClaseCarta> cartas) {
         List<String> nombres = new ArrayList<>();
