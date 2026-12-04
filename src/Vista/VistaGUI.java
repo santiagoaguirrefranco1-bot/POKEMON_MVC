@@ -8,6 +8,7 @@ import Modelo.Jugador;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -28,8 +29,10 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Image;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -50,8 +53,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
     private final JPanel contenedor = new JPanel(pantallas);
 
     //pantalla de inicio
-    private final JTextField campoNombre1 = new JTextField();
-    private final JTextField campoNombre2 = new JTextField();
+    private final JTextField campoNombre1 = crearCampoTranslucido();
+    private final JTextField campoNombre2 = crearCampoTranslucido();
     private final JComboBox<String> comboMazo1;
     private final JComboBox<String> comboMazo2;
 
@@ -249,21 +252,37 @@ public class VistaGUI extends JFrame implements VistaJuego {
     //pantalla de inicio
 
     private JPanel crearPantallaInicio() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        JPanel panel = panelConFondo("img/Inicio.jpg");
+        panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
         JLabel titulo = new JLabel("POKEMON TCG POCKET", SwingConstants.CENTER);
         titulo.setFont(new Font("Arial", Font.BOLD, 22));
+        titulo.setForeground(Color.WHITE);
         panel.add(titulo, BorderLayout.NORTH);
 
+        //combos con el mismo estilo translucido de los campos de texto
+        Color fondoCampo = new Color(255, 255, 255, 90);
+        comboMazo1.setBackground(fondoCampo);
+        comboMazo2.setBackground(fondoCampo);
+
         JPanel formulario = new JPanel(new GridLayout(4, 2, 10, 10));
-        formulario.add(new JLabel("Entrenador 1:"));
+        formulario.setOpaque(false); // dejar ver el fondo de inicio
+        JLabel lblE1 = new JLabel("Entrenador 1:");
+        lblE1.setForeground(Color.WHITE);
+        JLabel lblM1 = new JLabel("Mazo del entrenador 1:");
+        lblM1.setForeground(Color.WHITE);
+        JLabel lblE2 = new JLabel("Entrenador 2:");
+        lblE2.setForeground(Color.WHITE);
+        JLabel lblM2 = new JLabel("Mazo del entrenador 2:");
+        lblM2.setForeground(Color.WHITE);
+        formulario.add(lblE1);
         formulario.add(campoNombre1);
-        formulario.add(new JLabel("Mazo del entrenador 1:"));
+        formulario.add(lblM1);
         formulario.add(comboMazo1);
-        formulario.add(new JLabel("Entrenador 2:"));
+        formulario.add(lblE2);
         formulario.add(campoNombre2);
-        formulario.add(new JLabel("Mazo del entrenador 2:"));
+        formulario.add(lblM2);
         formulario.add(comboMazo2);
         panel.add(formulario, BorderLayout.CENTER);
 
@@ -279,14 +298,17 @@ public class VistaGUI extends JFrame implements VistaJuego {
     //pantalla de transicion entre turnos
 
     private JPanel crearPantallaTransicion() {
-        JPanel panel = new JPanel(new GridBagLayout());
+        JPanel panel = panelConFondo("img/Transicion.jpg");
+        panel.setLayout(new GridBagLayout());
         lblTransicion.setFont(new Font("Arial", Font.BOLD, 28));
+        lblTransicion.setForeground(Color.WHITE);
         btnContinuar.setFont(new Font("Arial", Font.BOLD, 18));
         btnContinuar.addActionListener(e -> {
             if (oyenteContinuar != null) oyenteContinuar.run();
         });
 
         JPanel caja = new JPanel(new GridLayout(2, 1, 10, 25));
+        caja.setOpaque(false);
         caja.add(lblTransicion);
         caja.add(btnContinuar);
         panel.add(caja);
@@ -296,14 +318,19 @@ public class VistaGUI extends JFrame implements VistaJuego {
     //pantalla del tablero (construccion)
 
     private JPanel crearPantallaTablero() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        JPanel panel = panelConFondo("img/Tablero.jpg");
+        panel.setLayout(new BorderLayout(8, 8));
         panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
         lblTurno.setFont(new Font("Arial", Font.BOLD, 20));
+        lblTurno.setForeground(Color.WHITE);
+        lblTurno.setOpaque(true);
+        lblTurno.setBackground(new Color(0, 0, 0, 120));
         panel.add(lblTurno, BorderLayout.NORTH);
 
         //centro: arriba el rival (casillas 0-2), abajo yo (casillas 3-5)
         JPanel centro = new JPanel(new GridLayout(2, 1, 8, 8));
+        centro.setOpaque(false);
         armarCampo(panelRival, lblDatosRival, 0);
         armarCampo(panelPropio, lblDatosPropio, CASILLAS_POR_CAMPO);
         centro.add(panelRival);
@@ -321,10 +348,16 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
         //abajo: zona de energia, mano y botones de accion
         JPanel sur = new JPanel(new BorderLayout(4, 4));
+        sur.setOpaque(false);
+        lblZonaEnergia.setForeground(Color.WHITE);
+        lblZonaEnergia.setOpaque(true);
+        lblZonaEnergia.setBackground(new Color(0, 0, 0, 120));
         sur.add(lblZonaEnergia, BorderLayout.NORTH);
+        panelMano.setOpaque(false);
         sur.add(panelMano, BorderLayout.CENTER);
 
         JPanel acciones = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 6));
+        acciones.setOpaque(false);
         for (Accion accion : Accion.values()) {
             JButton boton = new JButton(accion.getTexto());
             //el boton solo avisa que accion se pidio, el controlador decide que hacer
@@ -343,7 +376,13 @@ public class VistaGUI extends JFrame implements VistaJuego {
     //un campo = fila con 3 casillas (activo, banco 1, banco 2) + una linea de datos abajo
     //"primera" es el indice de la primera casilla de ese campo: 0 rival, 3 propio.
     private void armarCampo(JPanel campo, JLabel lblDatos, int primera) {
+        campo.setOpaque(false);
+        campo.setBackground(new Color(255, 255, 255, 160)); 
+        lblDatos.setOpaque(true);
+        lblDatos.setBackground(new Color(255, 255, 255, 90)); // translucido para no tapar el fondo
+
         JPanel fila = new JPanel(new GridLayout(1, CASILLAS_POR_CAMPO, 8, 8));
+        fila.setOpaque(false);
         fila.add(crearCasilla(primera, "Activo"));
         for (int b = 1; b <= MAX_BANCO; b++) {
             fila.add(crearCasilla(primera + b, "Banco " + b));
@@ -364,6 +403,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
         JPanel casilla = new JPanel();
         casilla.setLayout(new BoxLayout(casilla, BoxLayout.Y_AXIS));
         casilla.setBorder(BorderFactory.createTitledBorder(titulo));
+        casilla.setOpaque(true);
+        casilla.setBackground(new Color(255, 255, 255, 90)); // translucido, deja ver el fondo del tablero
 
         for (JComponent c : new JComponent[] { lblNombre[i], lblEtapa[i], barraPs[i], lblEnergias[i] }) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -454,5 +495,29 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 "Tu mano (" + actual.getMano().size() + " cartas) - selecciona una carta y luego una accion"));
         panelMano.revalidate();
         panelMano.repaint();
+    }
+
+    //crea un panel que dibuja una imagen escalada al tamaño del panel
+    //la ruta es relativa al directorio de trabajo (raiz del proyecto), como por ejemplo: "img/Inicio.jpg"
+    private JPanel panelConFondo(String ruta) {
+        Image fondo = new ImageIcon(ruta).getImage();
+        return new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(fondo, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
+    }
+
+    //campo de texto translúcido para que se vea el fondo detras
+    private JTextField crearCampoTranslucido() {
+        JTextField campo = new JTextField();
+        campo.setOpaque(false);
+        campo.setBackground(new Color(255, 255, 255, 90));
+        campo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(255, 255, 255, 160)),
+                BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+        return campo;
     }
 }
