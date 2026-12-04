@@ -242,6 +242,7 @@ public class ControladorJuego implements OyentePartida {
             vista.mostrarError(resultado.mensaje());
             return;
         }
+        resolverNuevoActivoPendiente();
         if (partida.hayGanador()) {
             refrescar();                 // el tablero queda detras del mensaje final
             anunciarFin();
@@ -250,6 +251,16 @@ public class ControladorJuego implements OyentePartida {
         } else {
             refrescar();                 // el turno sigue: se actualiza el tablero
         }
+    }
+
+    // Si un Pokemon activo fue derrotado, el modelo espera a que su dueno elija el reemplazo.
+    private void resolverNuevoActivoPendiente() {
+        Jugador pendiente = partida.getJugadorPendienteActivo();
+        if (pendiente == null) return;
+        int i = vista.pedirOpcion(pendiente.getNombre() + ": elige tu nuevo Pokemon activo",
+                etiquetas(pendiente.getBanco()), false);
+        Partida.Resultado r = partida.elegirNuevoActivo(i);
+        if (!r.exito()) vista.mostrarError(r.mensaje());
     }
 
     // Actualizar la vista con el estado del modelo
