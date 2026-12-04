@@ -4,8 +4,8 @@ el mismo juego se puede jugar por consola o por GUI cambiando solo la vista.
 para hacerlo, simplemente se debe de ejecutar el programa y en la consola simplemente te mostrara las vistas,
 solo debes digitar que vista deseas digitando el numero que tenga al lado o escribiendo la vista, sea consola o GUI
 
-![Imagen 1](img/MVC consola.jpeg)
-![Imagen 2](img/MVC GUI.jpeg)
+![Imagen 1](img/MVC_Consola.jpeg)
+![Imagen 2](img/MVC_GUI.jpeg)
 
 ## Integrantes
 - Johan Benitez 
@@ -19,6 +19,6 @@ solo debes digitar que vista deseas digitando el numero que tenga al lado o escr
 
 ## Mejoras en la GUI
 
-![Imagen 3](img/GUI Muestra Inicio.jpeg)
-![Imagen 4](img/GUI Muestra Transicion.jpeg)
-![Imagen 5](img/GUI Muestra Tablero.jpeg)
+![Imagen 3](img/GUI_Muestra_Inicio.jpeg)
+![Imagen 4](img/GUI_Muestra_Transicion.jpeg)
+![Imagen 5](img/GUI_Muestra_Tablero.jpeg)
